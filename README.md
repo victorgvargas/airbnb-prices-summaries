@@ -39,10 +39,8 @@ node src/index.js Paris London Tokyo
 # Cities with spaces (use quotes)
 node src/index.js "New York" "Los Angeles" Barcelona
 
-# Specify a target month (1-12, must be greater than current month)
-node src/index.js Paris --month 6
-node src/index.js Barcelona Madrid --month 12
-node src/index.js "San Francisco" Seattle --month 4
+# Specify a target month and year
+node src/index.js Paris --month 6 --year 2030
 
 # Interactive date selection mode
 node src/index.js --interactive Paris Barcelona Tokyo
@@ -50,7 +48,7 @@ node src/index.js --interactive "New York" London
 
 # More examples
 node src/index.js Madrid Rome Amsterdam
-node src/index.js "New York" --month 8
+node src/index.js "New York" --month 8 --year 2030
 ```
 
 ### Interactive Date Selection
@@ -69,18 +67,13 @@ When using the `--interactive` flag, you'll be prompted to select:
 #### Mode 3: Month-based analysis
 - Use the traditional month parameter functionality
 
-### Month Parameter
+### Month and Year Options
 
-The `--month` option allows you to specify which month to analyze:
-- **Format**: `--month <1-12>` where 1=January, 12=December
-- **Restriction**: Month must be greater than the current month
-- **Default**: Next month if not specified
-- **Year Handling**: Automatically uses next year if needed
+Use `--month <1-12>` and `--year <year>` to select a calendar month. The year must be the current year or later. For the current year, the month must be the current month or later. A future year accepts any month.
 
-**Examples:**
-- Current month is February → `--month 3` analyzes March 2026
-- Current month is November → `--month 12` analyzes December 2026
-- Current month is November → `--month 2` analyzes February 2027
+- With `--month` alone, the CLI uses the current year.
+- With `--year` alone, the CLI uses the current month for this year and January for a future year.
+- With neither option, the CLI uses next month, including January of the next year when run in December.
 
 ### Output
 
@@ -115,12 +108,11 @@ Paris:
 ## Configuration
 
 The script analyzes:
-- **Date Range**: Full month specified by `--month` parameter (defaults to next month)
+- **Date Range**: Full month selected by `--month` and `--year` (defaults to next month)
 - **Property Type**: Entire homes/apartments only
 - **Guest Count**: 1 guest (configurable in code)
 - **Listing Limit**: Top 10 listings per city
 - **Browser Mode**: Headless (faster execution)
-- **Year Handling**: Automatically determines correct year based on target month
 
 ## Technical Details
 

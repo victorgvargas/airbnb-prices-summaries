@@ -18,7 +18,7 @@ async function scrapeAirbnb(city, dateConfig, progressCallback = null) {
         const currentYear = today.getFullYear();
 
         // Determine the year for the target month
-        const targetYear = targetMonth <= today.getMonth() + 1 ? currentYear + 1 : currentYear;
+        const targetYear = dateConfig.year ?? (targetMonth <= today.getMonth() + 1 ? currentYear + 1 : currentYear);
 
         // Create first and last day of target month
         const firstDayOfTargetMonth = new Date(targetYear, targetMonth - 1, 1); // month is 0-indexed
@@ -816,7 +816,7 @@ async function scrapeMultipleCities(cities, dateConfigs, maxConcurrent = 1, prog
                     } else {
                         const today = new Date();
                         const currentYear = today.getFullYear();
-                        const targetYear = dateConfig.month <= today.getMonth() + 1 ? currentYear + 1 : currentYear;
+                        const targetYear = dateConfig.year ?? (dateConfig.month <= today.getMonth() + 1 ? currentYear + 1 : currentYear);
                         const targetDate = new Date(targetYear, dateConfig.month - 1, 1);
                         const lastDayOfTargetMonth = new Date(targetYear, dateConfig.month, 0);
                         displayNights = lastDayOfTargetMonth.getDate();
@@ -1120,8 +1120,10 @@ function parseArgs() {
         console.log('');
         console.log('Options:');
         console.log('  --month <1-12>    Month to analyze (1=January, 12=December)');
-        console.log('                    Must be greater than current month');
-        console.log('                    Defaults to next month if not specified');
+        console.log('                    Must be at least the current month when analyzing this year');
+        console.log('                    Defaults to next month when neither option is given');
+        console.log('  --year <year>     Current year or later (defaults to current year with --month)');
+        console.log('                    With --year alone, uses the first eligible month');
         console.log('  --interactive     Enable interactive date selection mode');
         console.log('  --help, -h        Show this help message');
         console.log('');
@@ -1147,28 +1149,32 @@ function parseArgs() {
     // Parse cities, month option, and interactive flag
     const cities = [];
     let targetMonth = null;
+    let targetYear = null;
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth() + 1;
     let interactive = false;
 
     for (let i = 0; i < args.length; i++) {
-        if (args[i] === '--month') {
-            if (i + 1 >= args.length) {
-                console.error('Error: --month option requires a value (1-12)');
-                process.exit(1);
-            }
-            const monthValue = parseInt(args[i + 1]);
-            if (isNaN(monthValue) || monthValue < 1 || monthValue > 12) {
-                console.error('Error: Month must be a number between 1 and 12');
-                process.exit(1);
-            }
+        if (args[i] === '--month' || args[i] === '--year') {
+            const option = args[i];
+            const input = args[i + 1] ?? '';
+            const value = /^\d+$/.test(input) ? Number(input) : NaN;
 
-            const currentMonth = new Date().getMonth() + 1; // getMonth() is 0-indexed
-            if (monthValue <= currentMonth) {
-                console.error(`Error: Target month (${monthValue}) must be greater than current month (${currentMonth})`);
-                process.exit(1);
+            if (option === '--month') {
+                if (!Number.isInteger(value) || value < 1 || value > 12) {
+                    console.error('Error: --month requires a whole number between 1 and 12');
+                    process.exit(1);
+                }
+                targetMonth = value;
+            } else {
+                if (!Number.isInteger(value) || value < currentYear || value > 9999) {
+                    console.error(`Error: --year requires a whole number between ${currentYear} and 9999`);
+                    process.exit(1);
+                }
+                targetYear = value;
             }
-
-            targetMonth = monthValue;
-            i++; // Skip the next argument (month value)
+            i++;
         } else if (args[i] === '--interactive') {
             interactive = true;
         } else {
@@ -1181,20 +1187,28 @@ function parseArgs() {
         process.exit(1);
     }
 
-    // Default to next month if not specified and not interactive
-    if (targetMonth === null && !interactive) {
-        const currentMonth = new Date().getMonth() + 1;
-        targetMonth = currentMonth === 12 ? 1 : currentMonth + 1;
+    if (targetMonth === null && targetYear === null) {
+        const nextMonth = new Date(currentYear, currentMonth, 1);
+        targetMonth = nextMonth.getMonth() + 1;
+        targetYear = nextMonth.getFullYear();
+    } else {
+        targetYear ??= currentYear;
+        targetMonth ??= targetYear === currentYear ? currentMonth : 1;
     }
 
-    return { cities, targetMonth, interactive };
+    if (targetYear === currentYear && targetMonth < currentMonth) {
+        console.error(`Error: Target month (${targetMonth}) must be at least the current month (${currentMonth}) for ${currentYear}`);
+        process.exit(1);
+    }
+
+    return { cities, monthConfig: { mode: 'month', month: targetMonth, year: targetYear }, interactive };
 }
 
 // Main execution with command line arguments - only run if this file is executed directly
 if (require.main === module) {
     (async () => {
         // Get cities, target month, and interactive flag from command line arguments
-        const { cities, targetMonth, interactive } = parseArgs();
+        const { cities, monthConfig, interactive } = parseArgs();
         const guests = 1;
         let dateConfigs;
 
@@ -1216,20 +1230,14 @@ if (require.main === module) {
                     console.log('\nUsing different dates for each city');
                 } else {
                     // Mode 3: Use month parameter
-                    if (!targetMonth) {
-                        const currentMonth = new Date().getMonth() + 1;
-                        const defaultMonth = currentMonth === 12 ? 1 : currentMonth + 1;
-                        dateConfigs = { mode: 'month', month: defaultMonth };
-                    } else {
-                        dateConfigs = { mode: 'month', month: targetMonth };
-                    }
+                    dateConfigs = monthConfig;
                 }
             } finally {
                 rl.close();
             }
         } else {
             // Non-interactive mode - use month parameter
-            dateConfigs = { mode: 'month', month: targetMonth };
+            dateConfigs = monthConfig;
         }
 
         // Calculate display info
@@ -1242,10 +1250,7 @@ if (require.main === module) {
             const days = Math.ceil((checkoutDate - checkinDate) / (1000 * 60 * 60 * 24));
             displayInfo = `${dateConfigs.checkin} to ${dateConfigs.checkout} (${days} days)`;
         } else {
-            // Month mode
-            const today = new Date();
-            const currentYear = today.getFullYear();
-            const targetYear = dateConfigs.month <= today.getMonth() + 1 ? currentYear + 1 : currentYear;
+            const targetYear = dateConfigs.year;
             const targetDate = new Date(targetYear, dateConfigs.month - 1, 1);
             const lastDayOfTargetMonth = new Date(targetYear, dateConfigs.month, 0);
             const daysInTargetMonth = lastDayOfTargetMonth.getDate();
