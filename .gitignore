@@ -166,6 +166,8 @@ logs
 airbnb-price-analysis.json
 airbnb-price-analysis.csv
 *.json
+!package.json
+!package-lock.json
 *.csv
 
 # Screenshot/debugging files

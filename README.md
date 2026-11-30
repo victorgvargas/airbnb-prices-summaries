@@ -22,7 +22,7 @@ For the best user experience, use the new **Electron desktop application** with 
 ### Building Desktop Apps
 ```bash
 npm run build        # Current platform
-npm run build:all    # All platforms (Windows, Mac, Linux)
+npm run dist         # Current platform (also used by the CI build matrix)
 ```
 
 ---
@@ -141,7 +141,7 @@ To modify the script behavior, edit `/src/index.js`:
 
 ## Requirements
 
-- Node.js 14+
+- Node.js 22.12+ (Node.js 24 recommended)
 - Chrome/Chromium browser
 - Internet connection
 - Sufficient memory for browser automation

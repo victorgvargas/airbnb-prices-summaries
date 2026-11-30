@@ -2,6 +2,10 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs').promises;
 
+if (app.isPackaged) {
+    process.env.PUPPETEER_CACHE_DIR = path.join(process.resourcesPath, 'puppeteer');
+}
+
 // Import the scraping logic from the working index.js scraper
 const { scrapeMultipleCities } = require('../src/index.js');
 

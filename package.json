@@ -1,0 +1,80 @@
+{
+  "name": "airbnb-prices-summaries",
+  "version": "1.0.0",
+  "description": "A comprehensive tool for analyzing Airbnb prices across multiple cities. Available as both a command-line interface and a beautiful desktop application.",
+  "homepage": "https://github.com/victorgvargas/airbnb-prices-summaries#readme",
+  "bugs": {
+    "url": "https://github.com/victorgvargas/airbnb-prices-summaries/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorgvargas/airbnb-prices-summaries.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder --publish never",
+    "build-mac": "electron-builder --mac --publish never",
+    "build-win": "electron-builder --win --publish never",
+    "build-linux": "electron-builder --linux --publish never",
+    "dist": "npm run build"
+  },
+  "dependencies": {
+    "puppeteer": "^25.19.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "build": {
+    "appId": "com.victorgvargas.airbnb-price-analyzer",
+    "productName": "Airbnb Price Analyzer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "beforePack": "./scripts/prepare-browser.cjs",
+    "extraResources": [
+      {
+        "from": ".cache/puppeteer",
+        "to": "puppeteer",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.travel"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "maintainer": "Victor Vargas"
+    }
+  }
+}

@@ -15,10 +15,10 @@ npm run build-mac
 # Windows (requires Windows, Wine, or GitHub Actions) 
 npm run build-win
 
-# Linux (works on any platform)
+# Linux (requires Linux)
 npm run build-linux
 
-# Build for all platforms
+# Build for the current platform (CI runs this on each operating system)
 npm run dist
 ```
 
@@ -48,19 +48,25 @@ After building, find your installers in the `dist/` folder:
 
 ### Linux
 - `Airbnb Price Analyzer-1.0.0.AppImage` - Universal Linux app
-- `airbnb-price-analyzer_1.0.0_amd64.deb` - Debian/Ubuntu package
+- `airbnb-prices-summaries_1.0.0_amd64.deb` - Debian/Ubuntu package
 
 ## 🔧 Build Requirements
 
-- **Node.js** 16+ 
+- **Node.js** 22.12+ (24 recommended)
 - **npm** or **yarn**
 - **Git** (for version tagging)
 
 ### Platform-Specific Requirements
 
 - **macOS builds**: Requires macOS (native) or GitHub Actions  
-- **Windows builds**: Requires Windows, Wine, or GitHub Actions
-- **Linux builds**: Works on any platform
+- **Windows builds**: Requires Windows or GitHub Actions
+- **Linux builds**: Requires Linux or GitHub Actions
+
+Build on the target operating system to include a compatible Puppeteer Chrome
+binary. The build downloads Chrome into `.cache/puppeteer` and copies it into
+the application's resources, so users do not need to install Chrome separately.
+`npm run build -- --dir` creates an unpacked application for local verification.
+Use the CI matrix to build installers for all three operating systems.
 
 ## 🎨 App Icons
 
